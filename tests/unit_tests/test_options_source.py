@@ -244,17 +244,18 @@ def test_a_pointer_that_reaches_a_field_is_accepted(pointer):
         pytest.param("/ports/node", id="a-name-where-an-index-is-due"),
     ],
 )
-def test_a_pointer_that_reaches_no_field_is_refused_as_the_page_is_defined(pointer):
+def test_a_pointer_that_reaches_no_field_is_refused_when_its_schema_is_made(pointer):
     class Row(BaseModel):
         node: int
         port: Annotated[int, OptionsSource(url="/api/ports?by={x}", depends_on={"x": pointer})]
 
+    class Form(FormPage):
+        service_speed: int
+        ports: list[Row]
+
     expected = f"Form: /properties/ports/items/properties/port fills 'x' from '{pointer}', which points at no field"
     with pytest.raises(ValueError, match=re.escape(expected)):
-
-        class Form(FormPage):
-            service_speed: int
-            ports: list[Row]
+        page_schema(Form)
 
 
 def test_a_page_that_is_a_plain_model_is_refused_when_its_schema_is_made():
@@ -338,7 +339,7 @@ def test_a_pointer_follows_a_model_into_itself(pointer, accepted):
         assert "/properties/pick" in options_sources(page_schema(page()))
     else:
         with pytest.raises(ValueError, match="/properties/pick fills 'name'"):
-            page()
+            page_schema(page())
 
 
 @pytest.mark.parametrize(
@@ -360,7 +361,22 @@ def test_a_pointer_names_the_field_as_the_schema_does(pointer, accepted):
         assert options_sources(page_schema(page()))["/properties/contact"]["dependsOn"] == {"c": pointer}
     else:
         with pytest.raises(ValueError, match="/properties/contact fills 'c'"):
-            page()
+            page_schema(page())
+
+
+def test_defining_a_page_does_not_run_json_schema_extra_callbacks():
+    calls = []
+
+    def options(schema: dict[str, Any]) -> None:
+        calls.append(schema)
+
+    class Page(FormPage):
+        choice: str = Field(json_schema_extra=options)
+
+    assert calls == []
+
+    assert page_schema(Page)["properties"]["choice"]["type"] == "string"
+    assert len(calls) == 1
 
 
 def test_the_source_does_not_change_validation():

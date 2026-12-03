@@ -430,9 +430,9 @@ field is `3/service_speed`, up through the row and the list to the page. Until a
 options yet.
 
 A placeholder that `depends_on` does not map, a mapping the URL does not use, and a pointer that is not one are
-refused when the type is defined. A pointer that points at no field of the page is refused when the page is
-defined, inside list items and nested models as well. A page that is a plain `BaseModel` rather than a `FormPage`
-is checked when `page_schema` makes its schema:
+refused when the type is defined. A pointer that points at no field of the page, inside list items and nested
+models as well, is refused when `page_schema` makes the page's schema. That holds for a `FormPage` and for a plain
+`BaseModel` yielded as a page alike, so defining a page never needs its schema:
 
 ```pycon
 >>> OptionsSource(url="/api/nodes/{node}/ports")
@@ -448,6 +448,7 @@ ValueError: url names ['node'], which depends_on does not map to a field
 ...         ),
 ...     ]
 ...
+>>> page_schema(ContactForm)
 Traceback (most recent call last):
 ...
 ValueError: ContactForm: /properties/contact fills 'customer' from '1/customer', which points at no field
