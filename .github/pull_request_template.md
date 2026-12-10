@@ -12,8 +12,10 @@ Set a label on this PR so it is categorized in the release notes. This is
 required — the "require-release-label" check fails without one.
 kind/documentation, kind/test, kind/ci and kind/build are applied automatically,
 but only when EVERY file you changed is of that kind (e.g. a tests-only PR gets
-kind/test). A PR that changes library code needs a type label set by hand, such
-as kind/feature, kind/bug, kind/deprecation or kind/refactor.
+kind/test). Labels cannot be applied automatically on a PR from a fork; a
+maintainer sets the label there. A PR that changes library code needs a type
+label set by hand, such as kind/feature, kind/bug, kind/deprecation or
+kind/refactor.
 
 A PR lands in only the FIRST matching release-notes section, and Breaking
 Changes comes first — so a breaking feature is listed there rather than under
