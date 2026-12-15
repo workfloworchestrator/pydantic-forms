@@ -28,7 +28,7 @@ uv sync --all-extras
 ```
 
 This creates a `.venv`, installs `pydantic-forms` in editable mode, and installs the `dev` dependency group
-(which chains in `test` and `doc`) plus the `fastapi` and `orjson` extras. There is no need to create or
+(which chains in `test` and `doc`) plus the `fastapi` and `meteorjson` extras. There is no need to create or
 activate a virtualenv yourself -- prefix commands with `uv run` and uv will use the right interpreter.
 
 ### Running tests
