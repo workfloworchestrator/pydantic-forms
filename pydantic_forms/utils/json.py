@@ -89,13 +89,13 @@ import structlog
 from pydantic import BaseModel
 
 try:
-    import orjson
+    import meteorjson
 
-    IS_ORJSON = True
+    IS_METEORJSON = True
 except ImportError:
     import json
 
-    IS_ORJSON = False
+    IS_METEORJSON = False
 
 
 PY_JSON_TYPES = Union[dict[str, Any], list, str, int, float, bool, None, object]  # pragma: no mutate
@@ -173,21 +173,23 @@ def from_serializable(dct: dict[str, Any]) -> dict[str, Any]:
     return dct
 
 
-if IS_ORJSON:
-    logger.debug("Using orjson")
+if IS_METEORJSON:
+    logger.debug("Using meteorjson")
 
     def json_loads(s: Union[str, bytes, bytearray]) -> PY_JSON_TYPES:
-        o = orjson.loads(s)
+        o = meteorjson.loads(s)
         if isinstance(o, list):
             return [from_serializable(dikt) for dikt in o]
         return from_serializable(o)
 
     def json_dumps(obj: PY_JSON_TYPES, default: Callable = to_serializable) -> str:
         try:
-            return orjson.dumps(
+            return meteorjson.dumps(
                 obj,
                 default=default,
-                option=orjson.OPT_PASSTHROUGH_DATETIME | orjson.OPT_OMIT_MICROSECONDS | orjson.OPT_NON_STR_KEYS,
+                option=meteorjson.OPT_PASSTHROUGH_DATETIME
+                | meteorjson.OPT_OMIT_MICROSECONDS
+                | meteorjson.OPT_NON_STR_KEYS,
             ).decode("utf8")
         except TypeError as e:
             raise e

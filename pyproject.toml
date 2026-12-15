@@ -51,13 +51,16 @@ Source = "https://github.com/workfloworchestrator/pydantic-forms"
 
 # Published optional dependencies, or "extras"
 [project.optional-dependencies]
-# Floors reflect what actually resolves and imports on the supported pythons:
-# fastapi <0.100 pins pydantic<2, and orjson <3.10.7 has no wheels for 3.13+.
+# Floors reflect what actually resolves and imports on the supported pythons.
 fastapi = [
     "fastapi>=0.103.2",
 ]
+meteorjson = [
+    "meteorjson>=3.12,<4",
+]
+# Retain the previous extra name for downstream compatibility; it now installs meteorjson.
 orjson = [
-    "orjson>=3.10.7,<4.0.0",
+    "meteorjson>=3.12,<4",
 ]
 
 # Local dependencies for development.
@@ -78,7 +81,6 @@ test = [
     "structlog>=24.1.0",
     "types-certifi>=2021.10.8.3",
     "types-Deprecated>=1.2.15",
-    "types-orjson>=3.6.2",
     "types-python-dateutil>=2.9.0",
     "types-pytz>=2025.2.0",
     "types-ujson>=5.10.0",
