@@ -1,4 +1,4 @@
-# Runs the pre-commit suite. Most hooks build their own isolated environment, so this
+# Runs the pre-commit hooks (via prek). Most hooks build their own isolated environment, so this
 # does not need a python version matrix. The exceptions are uv-lock and docs-snippets,
 # which run uv directly; docs-snippets syncs the project (including the extras, because
 # the snippets in docs/ import fastapi) in order to execute them.
@@ -12,15 +12,21 @@ on:
 jobs:
   linting:
     name: Linting Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install uv and set the python version
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
-          version: "0.10.9"
+          version: "0.13.3"
           python-version: '3.13'
           enable-cache: true
-      - name: Run pre-commit hooks
-        uses: pre-commit/action@v3.0.1
+      - name: Install the project
+        run: uv sync --locked --all-extras --dev
+      - name: Check with mypy
+        run: uv run --no-sync mypy pydantic_forms
+      - name: Run prek hooks
+        uses: j178/prek-action@af4d4fcb6922b8e6f65c0426947125fcc38794ce # v3.0.2
+        env:
+          SKIP: mypy

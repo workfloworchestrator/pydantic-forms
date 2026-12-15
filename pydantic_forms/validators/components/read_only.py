@@ -62,6 +62,7 @@ def _get_read_only_schema(default: Any) -> dict:
         "uniforms": forms_schema,  # Deprecated
         constants.EXTRA_PROPERTIES: forms_schema,
         "type": _get_json_type(default),
+        "readOnly": True,  # shown with its value, never changed; the standard word for it
     }
 
 
@@ -123,7 +124,9 @@ def read_only_field(default: Any, merge_type: Any | None = None) -> Any:
     if isinstance(default, list):
         raise TypeError(f"Use {read_only_list.__name__}")
 
-    dynamic_validator = TypeAdapter(default.__class__) if isinstance(default, STRINGY_TYPES) else None
+    dynamic_validator: TypeAdapter[Any] | None = (
+        TypeAdapter(default.__class__) if isinstance(default, STRINGY_TYPES) else None
+    )
 
     def validate(v: Any) -> Any:
         if dynamic_validator:

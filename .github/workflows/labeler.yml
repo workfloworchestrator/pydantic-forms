@@ -7,10 +7,16 @@ name: PR labels
 # from before the labeler runs, and labels added by GITHUB_TOKEN don't trigger
 # a re-run, so the check gets stuck failing.
 #
+# Triggered by `pull_request`, not `pull_request_target`: GitHub blocks
+# `pull_request_target` on public repositories unless an Actions policy allows
+# it, and neither job needs secrets or code from the PR. The trade-off is that
+# GITHUB_TOKEN is read-only on PRs from forks, so the `label` job is skipped
+# there and a maintainer adds the labels by hand.
+#
 # NOTE: to actually block merging, add the `require-release-label` job as a
 # required status check in the branch protection rules for 'main'.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - reopened
@@ -24,30 +30,37 @@ permissions:
 
 jobs:
   label:
-    runs-on: ubuntu-24.04
+    # GITHUB_TOKEN cannot label a PR from a fork, so skip instead of failing.
+    # `require-release-label` still runs and reports which label is missing.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-slim
     steps:
-      # `sync-labels: true` means the labeler both adds and REMOVES labels — but
-      # ONLY the ones it can derive from changed paths (see .github/labeler.yml:
-      # kind/documentation, kind/test, kind/ci, kind/build).
+      # `sync-labels: false` means the labeler only ADDS the labels it can derive
+      # from changed paths (see .github/labeler.yml: kind/documentation,
+      # kind/test, kind/ci, kind/build, dev-only) and never removes labels. That
+      # lets an author keep one of these by hand on a PR where the path rule
+      # doesn't match (e.g. kind/documentation on a docs PR that also touches a
+      # docstring). The flip side: a path label that stops matching after later
+      # commits is NOT removed automatically, so remove it by hand.
       #
-      # It deliberately does NOT touch the type labels that require developer
+      # It deliberately does NOT set the type labels that require developer
       # judgement (kind/feature, kind/bug, kind/refactor, kind/security, ...) or
       # skip-changelog. Those cannot be inferred from file paths — they are the
       # author's/reviewer's call — so they are set by hand and left untouched
       # here. The require-release-label job below enforces that at least one
       # such label ends up on the PR.
       - name: "🏷️ Apply path-based labels"
-        uses: actions/labeler@v5
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-          sync-labels: true
+          sync-labels: false
 
   require-release-label:
     # Run after the labeler so path-based labels are already applied, and even
     # if the labeler was skipped or failed.
     needs: label
     if: ${{ always() }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     permissions:
       pull-requests: read
     steps:
@@ -58,9 +71,12 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           # Read the *live* labels, not the (stale) event payload snapshot.
+          # dev-only and dev-dependencies count too: those PRs are left out of the
+          # release notes anyway. Path labels only fire when every file matches, so a
+          # dev-only PR mixing e.g. .github/** and renovate.json may have no kind/* label.
           LABELS=$(gh pr view "${PR}" --repo "${REPO}" --json labels --jq '[.labels[].name]')
           echo "Labels on this PR: ${LABELS}"
-          if echo "${LABELS}" | jq -e 'any(.[]; startswith("kind/") or . == "skip-changelog")' >/dev/null; then
+          if echo "${LABELS}" | jq -e 'any(.[]; startswith("kind/") or . == "skip-changelog" or . == "dev-only" or . == "dev-dependencies")' >/dev/null; then
             echo "Found a release-notes label — OK."
           else
             echo "::error::This PR needs a 'kind/*' label (e.g. kind/feature, kind/bug), or 'skip-changelog' to exclude it, so it is handled correctly in the release notes."
